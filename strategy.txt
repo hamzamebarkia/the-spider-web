@@ -1,0 +1,152 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║           THE SPIDER'S WEB — STRATEGY & ALGORITHM DOCUMENTATION            ║
+║           Phantom Troupe Network Analysis System                           ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. MST ALGORITHM — KRUSKAL'S ALGORITHM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  CHOICE: Kruskal's Algorithm with Union-Find (Disjoint Set Union)
+
+  WHY KRUSKAL'S?
+  ─────────────────────────────────────────────────────────────────────────
+  • Edge-centric approach: Since our graph is sparse (13 nodes, variable
+    edges), Kruskal's outperforms Prim's in this scenario.
+  • Natural edge sorting: We maintain edges sorted by weight, which allows
+    efficient MST recomputation when edges are added/removed.
+  • Union-Find optimization: With path compression and union by rank,
+    cycle detection runs in near O(α(n)) ≈ O(1) amortized time.
+
+  HOW IT WORKS — STEP BY STEP:
+  ─────────────────────────────────────────────────────────────────────────
+  1. FILTER: Remove all cursed/anomalous edges from the edge list
+  2. SORT: Sort remaining edges by weight (ascending)
+  3. INITIALIZE: Create a Union-Find structure with 13 nodes
+  4. ITERATE: For each edge (u, v, w) in sorted order:
+     a. If find(u) ≠ find(v) → u and v are in different components
+     b. Add edge to MST
+     c. union(u, v) → merge their components
+     d. If MST has n-1 edges → STOP (tree is complete)
+  5. RESULT: MST edges + total weight
+
+  COMPLEXITY:
+  ─────────────────────────────────────────────────────────────────────────
+  • Sorting edges: O(E log E)
+  • Union-Find operations: O(E · α(V)) ≈ O(E)
+  • Overall: O(E log E) where E = number of edges
+  • Space: O(V + E) for storing the graph and Union-Find
+
+  UNION-FIND IMPLEMENTATION:
+  ─────────────────────────────────────────────────────────────────────────
+  • find(x): Follows parent pointers to root with PATH COMPRESSION
+    (flattens the tree on each find, making future finds faster)
+  • union(x, y): Merges smaller-rank tree under larger-rank tree
+    (UNION BY RANK keeps trees shallow)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. OPTIMIZATION STRATEGY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  INCREMENTAL APPROACH:
+  ─────────────────────────────────────────────────────────────────────────
+  Rather than rebuilding the MST from scratch on every operation, we use
+  targeted strategies:
+
+  • ADD EDGE: When a new edge is added:
+    - If the new edge connects two components → it joins the MST directly
+    - If the new edge creates a cycle in the current MST → compare its
+      weight with the heaviest edge in the cycle path. If lighter, swap.
+    - Otherwise, recompute MST (Kruskal's is fast enough for 13 nodes)
+
+  • REMOVE EDGE: When an edge is removed:
+    - If the edge is NOT in the MST → no MST change needed
+    - If the edge IS in the MST → recompute MST (the tree splits into
+      two components; we find the lightest cross-edge to reconnect)
+
+  • UPDATE WEIGHT: When a weight changes:
+    - Remove old edge + add new edge (same endpoints, new weight)
+    - Recompute MST
+
+  PRACTICAL NOTE:
+  ─────────────────────────────────────────────────────────────────────────
+  With only 13 nodes and at most ~78 possible edges, full Kruskal's
+  recomputation is extremely fast (sub-millisecond). The optimization
+  strategy is implemented for correctness and algorithmic soundness,
+  but even a full rebuild is instant at this scale.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3. ANOMALY DETECTION LOGIC — THE CURSED EDGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  "One edge is cursed. If you include it in your MST, the entire tree
+   collapses." — Shizuku
+
+  DETECTION CRITERIA:
+  ─────────────────────────────────────────────────────────────────────────
+  The system detects cursed/anomalous edges using multiple heuristics:
+
+  1. NEGATIVE OR ZERO WEIGHT CHECK (Primary):
+     - "In a stable system, all weights are expected to be strictly positive"
+     - Any edge with weight ≤ 0 is immediately flagged as CURSED
+     - Rationale: Negative weights violate the implicit constraint that
+       Nen connections represent positive energy bonds. A zero or negative
+       weight implies a corrupted or parasitic link.
+
+  2. STATISTICAL OUTLIER DETECTION (Secondary):
+     - Calculate mean (μ) and standard deviation (σ) of all edge weights
+     - Any edge with weight > μ + 2σ is flagged as SUSPICIOUS
+     - Rationale: An abnormally high weight might indicate a deceptive
+       connection — appearing strong but actually unstable.
+
+  3. SELF-LOOP DETECTION:
+     - Any edge where nodeA === nodeB is flagged as CURSED
+     - A member cannot have a Nen connection with themselves
+
+  4. DUPLICATE EDGE DETECTION:
+     - Multiple edges between the same pair of nodes are flagged
+     - Only the one with the lowest weight is retained
+
+  SUSPICION LEVELS:
+  ─────────────────────────────────────────────────────────────────────────
+  • CURSED (Red)     — Edge MUST be excluded from MST. Violates core
+                       constraints (negative/zero weight, self-loop)
+  • SUSPICIOUS (Yellow) — Edge is statistically anomalous. Included in
+                          MST computation but flagged for review.
+  • CLEAN (Green)    — Edge passes all checks. Safe for MST inclusion.
+
+  IMPLEMENTATION:
+  ─────────────────────────────────────────────────────────────────────────
+  function detectAnomaly(graph):
+    for each edge in graph.edges:
+      if edge.weight <= 0:
+        mark as CURSED ("Non-positive weight violates stability constraint")
+      else if edge.nodeA === edge.nodeB:
+        mark as CURSED ("Self-loop detected — invalid connection")
+      else if edge.weight > mean + 2*stddev:
+        mark as SUSPICIOUS ("Statistical outlier — abnormally high weight")
+      else:
+        mark as CLEAN
+
+  When computing MST, all CURSED edges are filtered out BEFORE sorting.
+  SUSPICIOUS edges are included but visually flagged in the UI.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4. DATA STRUCTURE OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GRAPH REPRESENTATION: Adjacency List + Edge List
+  ─────────────────────────────────────────────────────────────────────────
+  • Nodes: Array of 13 Phantom Troupe members (indexed 0-12)
+  • Edges: Array of { id, nodeA, nodeB, weight, status } objects
+  • Adjacency Map: For each node, list of connected edges (for search)
+
+  UNION-FIND STRUCTURE:
+  ─────────────────────────────────────────────────────────────────────────
+  • parent[]: Array of size 13, initially parent[i] = i
+  • rank[]:   Array of size 13, initially rank[i] = 0
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  "The Spider doesn't need to see the whole web to know when a thread       ║
+║   is broken." — Chrollo Lucilfer                                           ║
+╚══════════════════════════════════════════════════════════════════════════════╝
